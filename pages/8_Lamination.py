@@ -10,9 +10,9 @@ from auth import require_role
 from db import FACTORY_TIMEZONE, SHIFT_NAMES, shift_for_datetime
 from lamination import (
     IMPREGNATION_MACHINES, LAMINATION_MACHINES, add_design_usage,
-    assign_impregnation_machine, delete_design_usage, delete_lamination_order,
-    ensure_lamination_tables, list_design_usage, list_lamination_orders,
-    save_lamination_order,
+    assign_impregnation_machine, complete_lamination_order, delete_design_usage,
+    delete_lamination_order, ensure_lamination_tables, list_design_usage,
+    list_lamination_orders, save_lamination_order,
 )
 from nav import render_footer, render_nav
 
@@ -68,11 +68,34 @@ if user["rank"] == "Admin":
             st.success("Order saved.")
             st.rerun()
 
+    if selected_order:
+        st.subheader("Laminated boards output")
+        with st.form("lamination_completion_form"):
+            laminated_boards_output = st.number_input(
+                "Laminated boards output",
+                min_value=0.0,
+                value=float(selected_order["laminated_boards_output"] or 0),
+                step=1.0,
+            )
+            order_done = st.form_submit_button("Order done", type="primary")
+        if order_done:
+            try:
+                complete_lamination_order(selected_order_id, laminated_boards_output, user["username"])
+            except ValueError as error:
+                st.error(str(error))
+            else:
+                st.success("Order marked as done.")
+                st.rerun()
+
     st.subheader("Design-specific paper usage")
     if selected_order:
         usage_rows = list_design_usage(selected_order_id)
         if usage_rows:
-            st.dataframe(pd.DataFrame([{"Design entry": row["id"], "Decorative paper design": row["design"], "Paper usage": row["paper_usage"]} for row in usage_rows]), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame([{
+                "Design entry": row["id"],
+                "Decorative paper design": row["design"],
+                "Paper usage": row["paper_usage"],
+            } for row in usage_rows]), use_container_width=True, hide_index=True)
             delete_id = st.selectbox("Design entry to remove", [None, *[row["id"] for row in usage_rows]], format_func=lambda uid: "Choose entry" if uid is None else f"Entry {uid}")
             if delete_id is not None and st.button("Remove design entry"):
                 delete_design_usage(delete_id)
@@ -117,6 +140,8 @@ if orders:
         "Impregnation machine": row["impregnation_machine"] or "Unassigned",
         "Lamination machine": row["lamination_machine"] or "Unassigned",
         "Gloss plate (°C)": row["gloss_temperature"], "Textured plate (°C)": row["textured_temperature"],
+        "Laminated boards output": row["laminated_boards_output"],
+        "Order status": "Done" if row["order_done"] else "Open",
         "Design count": row["design_count"], "Paper usage": row["total_paper_usage"],
     } for row in orders]), use_container_width=True, hide_index=True)
 render_footer()
