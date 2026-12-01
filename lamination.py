@@ -23,6 +23,8 @@ def ensure_lamination_tables() -> None:
                 lamination_machine TEXT CHECK (lamination_machine IN ('A', 'B', 'C', 'D')),
                 gloss_temperature REAL,
                 textured_temperature REAL,
+                laminated_boards_output REAL CHECK (laminated_boards_output >= 0),
+                order_done INTEGER NOT NULL DEFAULT 0 CHECK (order_done IN (0, 1)),
                 created_by TEXT NOT NULL,
                 updated_by TEXT NOT NULL,
                 created_at TEXT NOT NULL,
@@ -30,6 +32,11 @@ def ensure_lamination_tables() -> None:
                 UNIQUE (paper_id, shift_date, shift_name)
             )"""
         )
+        existing = {row["name"] for row in connection.execute("PRAGMA table_info(lamination_orders)")}
+        if "laminated_boards_output" not in existing:
+            connection.execute("ALTER TABLE lamination_orders ADD COLUMN laminated_boards_output REAL")
+        if "order_done" not in existing:
+            connection.execute("ALTER TABLE lamination_orders ADD COLUMN order_done INTEGER NOT NULL DEFAULT 0")
         connection.execute(
             """CREATE TABLE IF NOT EXISTS lamination_design_usage (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -69,7 +76,7 @@ def save_lamination_order(
         raise ValueError("Choose Machine A or B for impregnation.")
     if lamination_machine not in (*LAMINATION_MACHINES, None):
         raise ValueError("Choose a valid lamination machine.")
-    if gloss_temperature is not None and gloss_temperature < 0 or textured_temperature is not None and textured_temperature < 0:
+    if (gloss_temperature is not None and gloss_temperature < 0) or (textured_temperature is not None and textured_temperature < 0):
         raise ValueError("Temperatures cannot be negative.")
     now = datetime.now(FACTORY_TIMEZONE).isoformat(timespec="seconds")
     with get_connection() as connection:
@@ -93,6 +100,21 @@ def save_lamination_order(
         if not cursor.rowcount:
             raise ValueError("The selected order no longer exists.")
         return int(order_id)
+
+
+def complete_lamination_order(order_id: int, laminated_boards_output: float, actor: str) -> None:
+    if laminated_boards_output < 0:
+        raise ValueError("Laminated boards output cannot be negative.")
+    now = datetime.now(FACTORY_TIMEZONE).isoformat(timespec="seconds")
+    with get_connection() as connection:
+        cursor = connection.execute(
+            """UPDATE lamination_orders
+               SET laminated_boards_output=?, order_done=1, updated_by=?, updated_at=?
+               WHERE id=?""",
+            (float(laminated_boards_output), actor, now, int(order_id)),
+        )
+        if not cursor.rowcount:
+            raise ValueError("The selected order no longer exists.")
 
 
 def assign_impregnation_machine(order_id: int, machine: str, actor: str) -> None:
