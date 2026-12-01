@@ -19,6 +19,7 @@ PAGE_ROLES = {
     "Admin": {"Admin", "Supervisor"},
     "Glue Recipes": {"Admin", "Glue Chef"},
     "Karani Uploads": {"Admin", "Secretary", "Production Manager"},
+    "Lamination": {"Admin", "Supervisor"},
 }
 _PAGE_PATHS = {
     "Dashboard": "app.py",
@@ -28,6 +29,7 @@ _PAGE_PATHS = {
     "Admin": "pages/4_Admin.py",
     "Glue Recipes": "pages/5_Glue_Recipes.py",
     "Karani Uploads": "pages/6_Secretary_Uploads.py",
+    "Lamination": "pages/8_Lamination.py",
 }
 VALID_RANKS = {rank for ranks in PAGE_ROLES.values() for rank in ranks}
 
@@ -109,7 +111,7 @@ def render_login() -> dict[str, str] | None:
     if not users:
         st.error(
             "No valid accounts were loaded. In Streamlit Cloud, check App settings → Secrets. "
-            "Use `[users.admin]` with `password = \"...\"` and `rank = \"Admin\"`, then save and restart."
+            'Use `[users.admin]` with `password = "..."` and `rank = "Admin"`, then save and restart.'
         )
         st.stop()
     st.session_state.setdefault("login_username", "")
