@@ -12,6 +12,7 @@ _LINKS = [
     ("pages/4_Admin.py", "Shift Reports", "📋", "Admin"),
     ("pages/5_Glue_Recipes.py", "Glue Recipes", "🧴", "Glue Recipes"),
     ("pages/6_Secretary_Uploads.py", "Karani Uploads", "📷", "Karani Uploads"),
+    ("pages/8_Lamination.py", "Lamination", "🏭", "Lamination"),
 ]
 
 
@@ -49,6 +50,6 @@ def render_footer() -> None:
     """Display factory and product branding at the bottom of the current page."""
     st.divider()
     st.markdown(
-        '<div class="bms-footer">Biashara Masters Sawmill · v1.0.0 · a product of kutswaInc</div>',
+        '<div class="bms-footer">Biashara Masters Sawmill · v1.0.1 · a product of kutswaInc</div>',
         unsafe_allow_html=True,
     )
