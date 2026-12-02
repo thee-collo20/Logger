@@ -19,7 +19,7 @@ PAGE_ROLES = {
     "Admin": {"Admin", "Supervisor"},
     "Glue Recipes": {"Admin", "Glue Chef"},
     "Karani Uploads": {"Admin", "Secretary", "Production Manager"},
-    "Lamination": {"Admin", "Supervisor", "Operator"},
+    "Lamination": {"Admin", "Supervisor", "Operator", "Lamination Supervisor", "Impregnation Supervisor"},
 }
 _PAGE_PATHS = {
     "Dashboard": "app.py",
