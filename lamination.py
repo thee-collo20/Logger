@@ -43,10 +43,14 @@ def ensure_lamination_tables() -> None:
                 order_id INTEGER NOT NULL REFERENCES lamination_orders(id) ON DELETE CASCADE,
                 design TEXT NOT NULL,
                 paper_usage REAL NOT NULL CHECK (paper_usage >= 0),
+                boards_needed REAL NOT NULL DEFAULT 0 CHECK (boards_needed >= 0),
                 created_by TEXT NOT NULL,
                 created_at TEXT NOT NULL
             )"""
         )
+        usage_columns = {row["name"] for row in connection.execute("PRAGMA table_info(lamination_design_usage)")}
+        if "boards_needed" not in usage_columns:
+            connection.execute("ALTER TABLE lamination_design_usage ADD COLUMN boards_needed REAL NOT NULL DEFAULT 0")
         connection.execute("PRAGMA foreign_keys = ON")
 
 
@@ -54,6 +58,7 @@ def list_lamination_orders() -> list[dict[str, Any]]:
     with get_connection() as connection:
         rows = connection.execute(
             """SELECT o.*, COALESCE(SUM(u.paper_usage), 0) AS total_paper_usage,
+                      COALESCE(SUM(u.boards_needed), 0) AS total_boards_needed,
                       COUNT(u.id) AS design_count
                FROM lamination_orders o
                LEFT JOIN lamination_design_usage u ON u.order_id = o.id
@@ -130,17 +135,21 @@ def assign_impregnation_machine(order_id: int, machine: str, actor: str) -> None
             raise ValueError("The selected order no longer exists.")
 
 
-def add_design_usage(order_id: int, design: str, paper_usage: float, actor: str) -> int:
+def add_design_usage(order_id: int, design: str, paper_usage: float, boards_needed: float, actor: str) -> int:
     clean_design = design.strip()
     if not clean_design:
         raise ValueError("Enter the decorative paper design.")
     if paper_usage < 0:
         raise ValueError("Paper usage cannot be negative.")
+    if boards_needed < 0:
+        raise ValueError("Amount of boards needed cannot be negative.")
     now = datetime.now(FACTORY_TIMEZONE).isoformat(timespec="seconds")
     with get_connection() as connection:
         cursor = connection.execute(
-            "INSERT INTO lamination_design_usage (order_id, design, paper_usage, created_by, created_at) VALUES (?, ?, ?, ?, ?)",
-            (int(order_id), clean_design, float(paper_usage), actor, now),
+            """INSERT INTO lamination_design_usage
+               (order_id, design, paper_usage, boards_needed, created_by, created_at)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (int(order_id), clean_design, float(paper_usage), float(boards_needed), actor, now),
         )
         return int(cursor.lastrowid)
 
