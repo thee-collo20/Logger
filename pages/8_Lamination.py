@@ -95,6 +95,7 @@ if user["rank"] == "Admin":
                 "Design entry": row["id"],
                 "Decorative paper design": row["design"],
                 "Paper usage": row["paper_usage"],
+                "Boards needed": row["boards_needed"],
             } for row in usage_rows]), use_container_width=True, hide_index=True)
             delete_id = st.selectbox("Design entry to remove", [None, *[row["id"] for row in usage_rows]], format_func=lambda uid: "Choose entry" if uid is None else f"Entry {uid}")
             if delete_id is not None and st.button("Remove design entry"):
@@ -103,17 +104,18 @@ if user["rank"] == "Admin":
         with st.form("lamination_usage_form", clear_on_submit=True):
             design = st.text_input("Decorative paper design")
             paper_usage = st.number_input("Paper usage", min_value=0.0, step=1.0)
+            boards_needed = st.number_input("Amount of boards needed", min_value=0, step=1)
             add_usage = st.form_submit_button("Add design usage")
         if add_usage:
             try:
-                add_design_usage(selected_order_id, design, paper_usage, user["username"])
+                add_design_usage(selected_order_id, design, paper_usage, boards_needed, user["username"])
             except ValueError as error:
                 st.error(str(error))
             else:
-                st.success("Paper usage saved.")
+                st.success("Paper usage and boards needed saved.")
                 st.rerun()
     elif selected_order_id is None:
-        st.info("Save an order, then select it above to enter its design-specific paper usage.")
+        st.info("Save an order, then select it above to enter its design-specific paper usage and boards needed.")
 
     if selected_order and st.button("Delete selected order", type="secondary"):
         delete_lamination_order(selected_order_id)
@@ -143,5 +145,6 @@ if orders:
         "Laminated boards output": row["laminated_boards_output"],
         "Order status": "Done" if row["order_done"] else "Open",
         "Design count": row["design_count"], "Paper usage": row["total_paper_usage"],
+        "Boards needed": row["total_boards_needed"],
     } for row in orders]), use_container_width=True, hide_index=True)
 render_footer()
