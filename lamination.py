@@ -67,6 +67,28 @@ def list_lamination_orders() -> list[dict[str, Any]]:
     return [dict(row) for row in rows]
 
 
+def lamination_machine_order_counts() -> list[dict[str, Any]]:
+    """Return completed and open order totals for every lamination machine."""
+    with get_connection() as connection:
+        rows = connection.execute(
+            """SELECT lamination_machine,
+                      SUM(CASE WHEN order_done = 1 THEN 1 ELSE 0 END) AS completed_orders,
+                      SUM(CASE WHEN order_done = 0 THEN 1 ELSE 0 END) AS open_orders
+               FROM lamination_orders
+               WHERE lamination_machine IS NOT NULL
+               GROUP BY lamination_machine"""
+        ).fetchall()
+    counts = {row["lamination_machine"]: dict(row) for row in rows}
+    return [
+        {
+            "machine": machine,
+            "completed_orders": int(counts.get(machine, {}).get("completed_orders") or 0),
+            "open_orders": int(counts.get(machine, {}).get("open_orders") or 0),
+        }
+        for machine in LAMINATION_MACHINES
+    ]
+
+
 def save_lamination_order(
     paper_id: str, shift_date: str, shift_name: str, impregnation_machine: str | None,
     lamination_machine: str | None, gloss_temperature: float | None,
@@ -74,7 +96,7 @@ def save_lamination_order(
 ) -> int:
     paper_id = paper_id.strip()
     if not paper_id:
-        raise ValueError("Paper ID is required.")
+        raise ValueError("Order name is required.")
     if shift_name not in SHIFT_NAMES:
         raise ValueError("Choose a valid shift.")
     if impregnation_machine not in (*IMPREGNATION_MACHINES, None):
