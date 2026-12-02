@@ -14,7 +14,6 @@ from lamination import (
     add_design_usage,
     assign_impregnation_machine,
     complete_lamination_order,
-    delete_design_usage,
     ensure_lamination_tables,
     lamination_machine_order_counts,
     list_design_usage,
@@ -32,13 +31,17 @@ is_lamination_supervisor = user["rank"] in {"Admin", "Supervisor", "Lamination S
 is_impregnation_supervisor = user["rank"] in {"Admin", "Supervisor", "Impregnation Supervisor"}
 
 st.title("Lamination dashboard")
-st.caption("Create orders with paper designs and board quantities, assign impregnation machines, and record lamination output.")
+st.caption("Create named orders with paper designs and board quantities, assign impregnation machines, and record lamination output.")
 
 if is_lamination_supervisor:
-    with st.expander("➕ Create order", expanded=False):
-        st.write("Enter one paper design per row. Add more rows in the table as needed.")
+    if st.button("➕ Create order", type="primary", key="open_create_order"):
+        st.session_state["show_create_lamination_order"] = True
+
+    if st.session_state.get("show_create_lamination_order", False):
+        st.subheader("New lamination order")
+        st.write("Add each paper design and the number of boards required under this order name.")
         with st.form("create_lamination_order", clear_on_submit=True):
-            order_name = st.text_input("Order name", placeholder="e.g. Living room panels")
+            order_name = st.text_input("Order name", placeholder="e.g. Beula")
             lamination_machine = st.selectbox(
                 "Lamination machine",
                 LAMINATION_MACHINES,
@@ -50,12 +53,16 @@ if is_lamination_supervisor:
                 use_container_width=True,
                 hide_index=True,
                 column_config={
-                    "Paper design": st.column_config.TextColumn("Paper design", required=False),
+                    "Paper design": st.column_config.TextColumn("Paper design"),
                     "Boards needed": st.column_config.NumberColumn("Boards needed", min_value=0, step=1),
                 },
                 key="new_order_designs",
             )
-            create_order = st.form_submit_button("Create order", type="primary")
+            create_order = st.form_submit_button("Save order", type="primary")
+
+        if st.button("Cancel", key="cancel_create_order"):
+            st.session_state["show_create_lamination_order"] = False
+            st.rerun()
 
         if create_order:
             cleaned_designs = []
@@ -88,6 +95,7 @@ if is_lamination_supervisor:
                 except ValueError as error:
                     st.error(str(error))
                 else:
+                    st.session_state["show_create_lamination_order"] = False
                     st.success("Order created with its paper designs and board quantities.")
                     st.rerun()
 
