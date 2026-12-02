@@ -88,23 +88,22 @@ if is_impregnation_supervisor:
                         st.write(f"• **{design['design']}** — {design['boards_needed']:g} boards")
                 else:
                     st.caption("No paper designs have been added yet.")
-                if is_impregnation_supervisor:
-                    options = list(IMPREGNATION_MACHINES)
-                    selected = st.selectbox(
-                        "Assign impregnation machine",
-                        options,
-                        index=options.index(current_machine) if current_machine in options else 0,
-                        format_func=lambda machine: f"Machine {machine}",
-                        key=f"imp_machine_{row['id']}",
-                    )
-                    if st.button("Save assignment", type="primary", key=f"save_imp_{row['id']}"):
-                        try:
-                            assign_impregnation_machine(int(row["id"]), selected, user["username"])
-                        except ValueError as error:
-                            st.error(str(error))
-                        else:
-                            st.success(f"{name} assigned to impregnation Machine {selected}.")
-                            st.rerun()
+                options = list(IMPREGNATION_MACHINES)
+                selected = st.selectbox(
+                    "Assign impregnation machine",
+                    options,
+                    index=options.index(current_machine) if current_machine in options else 0,
+                    format_func=lambda machine: f"Machine {machine}",
+                    key=f"imp_machine_{row['id']}",
+                )
+                if st.button("Save assignment", type="primary", key=f"save_imp_{row['id']}"):
+                    try:
+                        assign_impregnation_machine(int(row["id"]), selected, user["username"])
+                    except ValueError as error:
+                        st.error(str(error))
+                    else:
+                        st.success(f"{name} assigned to impregnation Machine {selected}.")
+                        st.rerun()
 
 if is_lamination_supervisor:
     st.subheader("Orders and paper designs")
@@ -149,9 +148,12 @@ if is_lamination_supervisor:
                     st.success("Paper design added to the order.")
                     st.rerun()
 
-            st.caption(
-                f"Impregnation: {f'Machine {row[\"impregnation_machine\"]}' if row['impregnation_machine'] else 'Unassigned'}"
-                f" · Lamination: {f'Machine {row[\"lamination_machine\"]}' if row['lamination_machine'] else 'Unassigned'}"
+            impregnation_label = (
+                f"Machine {row['impregnation_machine']}" if row["impregnation_machine"] else "Unassigned"
             )
+            lamination_label = (
+                f"Machine {row['lamination_machine']}" if row["lamination_machine"] else "Unassigned"
+            )
+            st.caption(f"Impregnation: {impregnation_label} · Lamination: {lamination_label}")
 
 render_footer()
