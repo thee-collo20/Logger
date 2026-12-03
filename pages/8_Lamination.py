@@ -23,9 +23,42 @@ from lamination import (
 from nav import render_footer, render_nav
 
 st.set_page_config(page_title="Lamination | Biashara Masters Sawmill", page_icon="🏭", layout="wide")
-user = require_role({"Admin", "Supervisor", "Lamination Supervisor", "Impregnation Supervisor"})
+user = require_role({"Admin", "Supervisor", "Operator", "Lamination Supervisor", "Impregnation Supervisor"})
 render_nav()
 ensure_lamination_tables()
+
+if user["rank"] == "Operator":
+    st.title("Lamination orders")
+    operator_rows = []
+    for order in list_lamination_orders():
+        designs = list_design_usage(int(order["id"]))
+        machine = order["lamination_machine"]
+        machine_label = f"Machine {machine}" if machine else "Unassigned"
+        if designs:
+            operator_rows.extend(
+                {
+                    "Order name": order["paper_id"],
+                    "Machine assigned": machine_label,
+                    "Paper design": design["design"],
+                    "Boards needed": design["boards_needed"],
+                }
+                for design in designs
+            )
+        else:
+            operator_rows.append(
+                {
+                    "Order name": order["paper_id"],
+                    "Machine assigned": machine_label,
+                    "Paper design": "—",
+                    "Boards needed": "—",
+                }
+            )
+    if operator_rows:
+        st.dataframe(pd.DataFrame(operator_rows), use_container_width=True, hide_index=True)
+    else:
+        st.info("No lamination orders are available.")
+    render_footer()
+    st.stop()
 
 is_lamination_supervisor = user["rank"] in {"Admin", "Supervisor", "Lamination Supervisor"}
 is_impregnation_supervisor = user["rank"] in {"Admin", "Supervisor", "Impregnation Supervisor"}
