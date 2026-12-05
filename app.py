@@ -11,6 +11,7 @@ import streamlit as st
 
 from auth import require_role
 from db import COLUMNS, SHIFT_NAMES, get_all_logs, init_db, shift_for_datetime
+from hourly_production import ensure_hourly_production_table, get_hourly_production_captures
 from login_audit import get_last_successful_login
 from nav import render_footer, render_nav
 
@@ -22,11 +23,12 @@ user = require_role({"Admin", "Supervisor", "Production Manager"}, allow_product
 if user["rank"] != "Production Manager":
     render_nav()
 init_db()
+ensure_hourly_production_table()
 
 st.title("🪵 Biashara Masters Sawmill — Production Dashboard")
 st.caption(f"Signed in as {user['username']} ({user['rank']})")
 if user["rank"] == "Production Manager":
-    st.caption("Management overview · scroll down to review production records, charts, and oven temperatures.")
+    st.caption("Management overview · scroll down to review production records, hourly oven photos, charts, and temperatures.")
 last_login = get_last_successful_login()
 if last_login:
     st.success(
@@ -101,8 +103,41 @@ st.download_button(
 )
 
 st.divider()
+st.header("Hourly production oven captures")
+st.caption("Hourly photos and readings are production-level records; they are not attached to an individual Paper ID.")
+hourly_captures = get_hourly_production_captures()
+if not hourly_captures:
+    st.info("No hourly oven-temperature captures have been recorded yet.")
+else:
+    hourly_summary = pd.DataFrame([
+        {
+            "Captured at (EAT)": item["captured_at"],
+            "Shift date": item["shift_date"],
+            "Shift": item["shift_name"],
+            "Pieces produced": item["pieces_produced"],
+            "Average line speed": item["average_line_speed"],
+            "Captured by": item["captured_by"],
+            "Photo": item["image_filename"],
+        }
+        for item in hourly_captures
+    ])
+    st.dataframe(hourly_summary, use_container_width=True, hide_index=True)
+    with st.expander("View recent hourly oven-temperature photos"):
+        for item in hourly_captures[:20]:
+            st.markdown(
+                f"**{item['captured_at']} EAT · {item['shift_name']} shift · "
+                f"{item['pieces_produced']} pieces · average line speed {item['average_line_speed']:g}**"
+            )
+            st.image(item["image_data"], caption=item["image_filename"], use_container_width=True)
+
+report_buffer = BytesIO()
+with pd.ExcelWriter(report_buffer, engine="openpyxl") as writer:
+    display_data[REPORT_COLUMNS].to_excel(writer, sheet_name="Production Report", index=False)
+report_buffer.seek(0)
+
+st.divider()
 st.header("Factory overview")
-st.caption("Totals, production graph, and oven heatmap reflect the selected view above.")
+st.caption("Totals, production graph, and oven heatmap reflect the selected Paper ID view above.")
 selected_rolls = len(display_data)
 if selected_rolls:
     selected_output = pd.to_numeric(display_data["output"], errors="coerce").sum(min_count=1)
