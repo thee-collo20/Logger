@@ -1,4 +1,4 @@
-"""Shared navigation and branding for the production logger."""
+"""Restrict shared navigation for single-dashboard and rank-specific views."""
 
 import streamlit as st
 
@@ -15,7 +15,7 @@ _LINKS = [
 
 
 def render_nav() -> None:
-    """Render navigation for authenticated users, except managers with a single dashboard."""
+    """Render navigation for authenticated users, except Production Managers."""
     user = current_user()
     if not user or user["rank"] == "Production Manager":
         return
@@ -45,7 +45,6 @@ def render_nav() -> None:
 
 
 def render_footer() -> None:
-    """Display factory and product branding at the bottom of the current page."""
     st.divider()
     st.markdown(
         '<div class="bms-footer">Biashara Masters Sawmill · v1.0.1 · a product of kutswaInc</div>',

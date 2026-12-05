@@ -1,7 +1,5 @@
 """Hourly production oven-temperature photo and readings entry page."""
 
-import re
-
 import pandas as pd
 import streamlit as st
 
@@ -19,20 +17,30 @@ render_nav()
 ensure_hourly_production_table()
 
 st.title("Hourly production capture")
-st.caption("Take or upload one oven-temperature photo for the production hour, then record pieces produced and average line speed. This capture is not assigned to a Paper ID.")
+st.caption(
+    "Take or upload one oven-temperature photo for the production hour, then record pieces produced "
+    "and average line speed. This capture is not assigned to a Paper ID."
+)
 
-try:
-    user_agent = st.context.headers.get("User-Agent", "")
-except (AttributeError, KeyError):
-    user_agent = ""
-is_phone = bool(re.search(r"Android|iPhone|iPod|Windows Phone|Mobile", user_agent, re.IGNORECASE))
+# Streamlit's camera_input is not consistently able to expose phone camera detection.
+# Show both choices, and use the browser camera capture hint for the rear camera.
+st.markdown(
+    """
+    <script>
+    document.querySelectorAll('input[type="file"][accept*="image"]').forEach((input) => {
+        if (!input.closest('[data-testid="stCamera"]')) return;
+        input.setAttribute('capture', 'environment');
+    });
+    </script>
+    """,
+    unsafe_allow_html=True,
+)
 
 capture_method = st.radio(
     "Choose how to add the oven-temperature photo",
-    ["Upload a photo", "Take a photo"] if is_phone else ["Upload a photo"],
+    ["Upload a photo", "Take a photo"],
     horizontal=True,
     key="hourly_oven_photo_method",
-    help="Take a photo is available on phones only. The camera opens through your phone's browser.",
 )
 photo = None
 if capture_method == "Upload a photo":
@@ -42,7 +50,7 @@ if capture_method == "Upload a photo":
         key="hourly_oven_photo_upload",
     )
 else:
-    st.caption("Use your phone's back/rear camera. If your browser asks which camera to use, choose Back or Rear.")
+    st.caption("On a phone, choose the back/rear camera if prompted.")
     photo = st.camera_input("Take oven-temperature photo", key="hourly_oven_camera")
 
 if photo:
