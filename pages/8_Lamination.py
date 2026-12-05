@@ -100,9 +100,13 @@ if is_lamination_supervisor:
         if create_order:
             cleaned_designs = []
             for _, design_row in design_rows.iterrows():
-                design_name = str(design_row["Paper design"]).strip()
+                design_value = design_row["Paper design"]
+                if pd.isna(design_value):
+                    continue
+                design_name = str(design_value).strip()
                 if design_name:
-                    boards = int(design_row["Boards needed"] or 0)
+                    boards_value = design_row["Boards needed"]
+                    boards = 0 if pd.isna(boards_value) else int(boards_value)
                     cleaned_designs.append((design_name, boards))
             if not order_name.strip():
                 st.error("Enter an order name.")
@@ -183,7 +187,48 @@ if is_lamination_supervisor:
                     use_container_width=True,
                     hide_index=True,
                 )
+            else:
+                st.info("No paper designs have been added to this order yet.")
+
             st.write(f"Total boards needed: **{int(row['total_boards_needed'] or 0)}**")
+            st.markdown("**Add paper designs to this saved order**")
+            with st.form(f"add_order_designs_{row['id']}"):
+                additional_designs = st.data_editor(
+                    pd.DataFrame([{"Paper design": "", "Boards needed": 0}]),
+                    num_rows="dynamic",
+                    use_container_width=True,
+                    hide_index=True,
+                    column_config={
+                        "Paper design": st.column_config.TextColumn("Paper design"),
+                        "Boards needed": st.column_config.NumberColumn("Boards needed", min_value=0, step=1),
+                    },
+                    key=f"additional_designs_{row['id']}",
+                )
+                add_designs_submitted = st.form_submit_button("Add designs", type="primary")
+            if add_designs_submitted:
+                designs_to_add = []
+                for _, design_row in additional_designs.iterrows():
+                    design_value = design_row["Paper design"]
+                    if pd.isna(design_value):
+                        continue
+                    design_name = str(design_value).strip()
+                    if not design_name:
+                        continue
+                    boards_value = design_row["Boards needed"]
+                    boards = 0 if pd.isna(boards_value) else int(boards_value)
+                    designs_to_add.append((design_name, boards))
+                if not designs_to_add:
+                    st.error("Enter at least one paper design to add.")
+                else:
+                    try:
+                        for design_name, boards in designs_to_add:
+                            add_design_usage(int(row["id"]), design_name, 0, boards, user["username"])
+                    except ValueError as error:
+                        st.error(str(error))
+                    else:
+                        st.success(f"Added {len(designs_to_add)} paper design(s) to {order_name}.")
+                        st.rerun()
+
             if done:
                 st.success(f"Laminated output recorded: {row['laminated_boards_output']:g} boards.")
             else:
