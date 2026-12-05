@@ -62,7 +62,8 @@ if user["rank"] == "Operator":
     st.stop()
 
 is_lamination_supervisor = user["rank"] in {"Admin", "Supervisor", "Lamination Supervisor"}
-is_impregnation_supervisor = user["rank"] in {"Admin", "Supervisor", "Impregnation Supervisor"}
+# Keep impregnation assignment restricted to its supervisor role (and Admin).
+is_impregnation_supervisor = user["rank"] in {"Admin", "Impregnation Supervisor"}
 
 st.title("Lamination dashboard")
 st.caption("Create orders, assign lamination machines, add paper designs, and record lamination output.")
