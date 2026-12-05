@@ -13,9 +13,7 @@ from login_audit import record_failed_login, record_login
 LOGGER = logging.getLogger(__name__)
 PAGE_ROLES = {
     "Dashboard": {"Admin", "Supervisor", "Production Manager"},
-    "Paper ID": {"Admin", "Supervisor", "Operator", "Secretary"},
-    "Resin Content": {"Admin", "Supervisor", "Operator"},
-    "Ovens & Line": {"Admin", "Supervisor", "Operator"},
+    "Production Entry": {"Admin", "Supervisor", "Operator", "Secretary", "Production Manager"},
     "Admin": {"Admin", "Supervisor"},
     "Glue Recipes": {"Admin", "Glue Chef"},
     "Karani Uploads": {"Admin", "Secretary", "Production Manager"},
@@ -23,9 +21,7 @@ PAGE_ROLES = {
 }
 _PAGE_PATHS = {
     "Dashboard": "app.py",
-    "Paper ID": "pages/1_Paper_ID.py",
-    "Resin Content": "pages/2_Resin_Content.py",
-    "Ovens & Line": "pages/3_Ovens_Line.py",
+    "Production Entry": "pages/1_Paper_ID.py",
     "Admin": "pages/4_Admin.py",
     "Glue Recipes": "pages/5_Glue_Recipes.py",
     "Karani Uploads": "pages/6_Secretary_Uploads.py",

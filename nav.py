@@ -6,9 +6,7 @@ from auth import PAGE_ROLES, current_user, logout
 
 _LINKS = [
     ("app.py", "Dashboard", "📊", "Dashboard"),
-    ("pages/1_Paper_ID.py", "Paper ID", "🪵", "Paper ID"),
-    ("pages/2_Resin_Content.py", "Resin Content", "🧪", "Resin Content"),
-    ("pages/3_Ovens_Line.py", "Ovens & Line", "🔥", "Ovens & Line"),
+    ("pages/1_Paper_ID.py", "Production Entry", "🪵", "Production Entry"),
     ("pages/4_Admin.py", "Shift Reports", "📋", "Admin"),
     ("pages/5_Glue_Recipes.py", "Glue Recipes", "🧴", "Glue Recipes"),
     ("pages/6_Secretary_Uploads.py", "Karani Uploads", "📷", "Karani Uploads"),
