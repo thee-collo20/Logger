@@ -13,6 +13,7 @@ from lamination import (
     LAMINATION_MACHINES,
     add_design_usage,
     assign_impregnation_machine,
+    assign_lamination_machine,
     complete_lamination_order,
     ensure_lamination_tables,
     lamination_machine_order_counts,
@@ -64,7 +65,7 @@ is_lamination_supervisor = user["rank"] in {"Admin", "Supervisor", "Lamination S
 is_impregnation_supervisor = user["rank"] in {"Admin", "Supervisor", "Impregnation Supervisor"}
 
 st.title("Lamination dashboard")
-st.caption("Create named orders with paper designs and board quantities, assign impregnation machines, and record lamination output.")
+st.caption("Create orders, assign lamination machines, add paper designs, and record lamination output.")
 
 if is_lamination_supervisor:
     if st.button("➕ Create order", type="primary", key="open_create_order"):
@@ -191,6 +192,24 @@ if is_lamination_supervisor:
                 st.info("No paper designs have been added to this order yet.")
 
             st.write(f"Total boards needed: **{int(row['total_boards_needed'] or 0)}**")
+            machine_options = list(LAMINATION_MACHINES)
+            selected_lamination_machine = st.selectbox(
+                "Assign lamination machine",
+                machine_options,
+                index=machine_options.index(row["lamination_machine"])
+                if row["lamination_machine"] in machine_options else 0,
+                format_func=lambda selected: f"Machine {selected}",
+                key=f"lamination_machine_{row['id']}",
+            )
+            if st.button("Save lamination machine", type="primary", key=f"save_lamination_machine_{row['id']}"):
+                try:
+                    assign_lamination_machine(int(row["id"]), selected_lamination_machine, user["username"])
+                except ValueError as error:
+                    st.error(str(error))
+                else:
+                    st.success(f"{order_name} assigned to lamination Machine {selected_lamination_machine}.")
+                    st.rerun()
+
             st.markdown("**Add paper designs to this saved order**")
             with st.form(f"add_order_designs_{row['id']}"):
                 additional_designs = st.data_editor(

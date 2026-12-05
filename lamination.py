@@ -129,6 +129,20 @@ def save_lamination_order(
         return int(order_id)
 
 
+def assign_lamination_machine(order_id: int, machine: str, actor: str) -> None:
+    """Assign or change the lamination machine for an existing order."""
+    if machine not in LAMINATION_MACHINES:
+        raise ValueError("Choose a valid lamination machine.")
+    now = datetime.now(FACTORY_TIMEZONE).isoformat(timespec="seconds")
+    with get_connection() as connection:
+        cursor = connection.execute(
+            "UPDATE lamination_orders SET lamination_machine=?, updated_by=?, updated_at=? WHERE id=?",
+            (machine, actor, now, int(order_id)),
+        )
+        if not cursor.rowcount:
+            raise ValueError("The selected order no longer exists.")
+
+
 def complete_lamination_order(order_id: int, laminated_boards_output: float, actor: str) -> None:
     if laminated_boards_output < 0:
         raise ValueError("Laminated boards output cannot be negative.")
