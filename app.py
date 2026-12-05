@@ -19,11 +19,14 @@ REPORT_COLUMNS = [*COLUMNS, "created_at", "shift_date", "shift_name", "logged_by
 OVEN_COLUMNS = [f"oven_{number}" for number in range(1, 7)]
 st.set_page_config(page_title="Production Logs | Biashara Masters Sawmill", page_icon="🪵", layout="wide")
 user = require_role({"Admin", "Supervisor", "Production Manager"}, allow_production_manager=True)
-render_nav()
+if user["rank"] != "Production Manager":
+    render_nav()
 init_db()
 
 st.title("🪵 Biashara Masters Sawmill — Production Dashboard")
 st.caption(f"Signed in as {user['username']} ({user['rank']})")
+if user["rank"] == "Production Manager":
+    st.caption("Management overview · scroll down to review production records, charts, and oven temperatures.")
 last_login = get_last_successful_login()
 if last_login:
     st.success(

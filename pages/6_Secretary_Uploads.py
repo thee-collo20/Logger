@@ -12,7 +12,7 @@ from nav import render_footer, render_nav
 from ocr_tools import get_hourly_oven_readings, process_oven_image
 
 st.set_page_config(page_title="Karani Uploads | Biashara Masters Sawmill", page_icon="📷", layout="wide")
-user = require_role({"Admin", "Secretary", "Production Manager"})
+user = require_role({"Admin", "Secretary"})
 render_nav()
 init_db()
 ensure_hmi_archive()
@@ -142,8 +142,6 @@ if not is_view_only:
             if oven_photo and st.button("Save oven temperatures to roll", type="primary", key="save_oven_camera_photo"):
                 if save_oven_image(oven_photo.name or "oven-photo.jpg", oven_photo.type or "image/jpeg", oven_photo.getvalue()):
                     st.rerun()
-else:
-    st.info("Production Manager access is view-only.")
 
 st.divider()
 st.header("Retained historical hourly oven temperature readings")

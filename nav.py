@@ -15,9 +15,9 @@ _LINKS = [
 
 
 def render_nav() -> None:
-    """Render only links allowed for the current authenticated rank."""
+    """Render navigation for authenticated users, except managers with a single dashboard."""
     user = current_user()
-    if not user:
+    if not user or user["rank"] == "Production Manager":
         return
     links = [link for link in _LINKS if user["rank"] in PAGE_ROLES[link[3]]]
     st.markdown(

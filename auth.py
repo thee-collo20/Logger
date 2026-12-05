@@ -13,10 +13,10 @@ from login_audit import record_failed_login, record_login
 LOGGER = logging.getLogger(__name__)
 PAGE_ROLES = {
     "Dashboard": {"Admin", "Supervisor", "Production Manager"},
-    "Production Entry": {"Admin", "Supervisor", "Operator", "Secretary", "Production Manager"},
+    "Production Entry": {"Admin", "Supervisor", "Operator", "Secretary"},
     "Admin": {"Admin", "Supervisor"},
     "Glue Recipes": {"Admin", "Glue Chef"},
-    "Karani Uploads": {"Admin", "Secretary", "Production Manager"},
+    "Karani Uploads": {"Admin", "Secretary"},
     "Lamination": {"Admin", "Supervisor", "Operator", "Lamination Supervisor", "Impregnation Supervisor"},
 }
 _PAGE_PATHS = {
